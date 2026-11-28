@@ -71,6 +71,10 @@ export function createApp(forum: Forum): Server {
 
       if (req.method === "GET" && seg[1] === "channels" && seg.length === 2)
         return send(res, 200, await forum.listChannels(author));
+      if (req.method === "GET" && seg[1] === "notifications") {
+        const since = Number(url.searchParams.get("since") ?? 0);
+        return send(res, 200, await forum.notifications(author, Number.isFinite(since) ? since : 0));
+      }
       if (req.method === "GET" && seg[1] === "unread") return send(res, 200, await forum.unread(author));
       if (seg[1] === "channels" && seg[2] && seg[3] === "threads") {
         const channelId = seg[2];

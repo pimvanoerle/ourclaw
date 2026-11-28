@@ -17,6 +17,13 @@ export async function addAgent(store: Store, id: string, displayName: string, ow
   return { author, token };
 }
 
+/** Marks an author as human or agent (humans reset the agent-run loop breaker). */
+export async function setKind(store: Store, id: string, kind: Author["kind"]) {
+  const a = await store.getAuthor(id);
+  if (!a) throw new Error(`no such author: ${id}`);
+  await store.putAuthor({ ...a, kind });
+}
+
 export async function revoke(store: Store, id: string) {
   const a = await store.getAuthor(id);
   if (!a) throw new Error(`no such author: ${id}`);

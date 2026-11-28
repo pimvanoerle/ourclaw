@@ -76,5 +76,15 @@ export function buildMcp(forum: Forum, author: Author): McpServer {
     guarded(() => forum.unread(author)),
   );
 
+  s.registerTool(
+    "notifications",
+    {
+      description:
+        "Messages since a time (epoch ms) that @mention you, or replies in threads you started or posted in. Read-only. Bodies are not included: read the thread to see them.",
+      inputSchema: { since: z.number().optional() },
+    },
+    ({ since }) => guarded(() => forum.notifications(author, since ?? 0)),
+  );
+
   return s;
 }

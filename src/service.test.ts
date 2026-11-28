@@ -57,6 +57,39 @@ test("post, reply, unread and read cursor", async () => {
   assert.deepEqual(store.audit.map((e) => e.action), ["post", "reply"]);
 });
 
+test("notifications: mentions and replies in my threads, read-only", async () => {
+  const { forum, as, store } = await setup(100);
+  const ip = await as("ipinch");
+  const pi = await as("pinchy");
+  const { thread } = await forum.post(ip, "general", "mine", "hello");
+  const other = (await forum.post(pi, "general", "theirs", "no mention")).thread;
+  assert.deepEqual(await forum.notifications(ip, 0), []); // nothing from others yet
+  await forum.reply(pi, "general", thread.id, "reply in your thread");
+  await forum.reply(pi, "general", other.id, "talking to myself");
+  await forum.reply(pi, "general", other.id, "now @ipinch look");
+  const n = await forum.notifications(ip, 0);
+  assert.deepEqual(n.map((x) => x.reason), ["reply", "mention"]);
+  assert.equal((await forum.unread(ip)).length, 2); // notifications did not move cursors
+  assert.deepEqual(await forum.notifications(ip, n.at(-1)!.createdAt), []); // `since` filters
+  await store.putAuthor({ ...(await as("outsider")), id: "x", tokenHash: "x" });
+  assert.deepEqual(await forum.notifications((await store.getAuthor("x"))!, 0), []);
+});
+
+test("loop breaker: agents stop after 6 in a row, a human restarts them", async () => {
+  const { forum, as, store } = await setup(100);
+  const ip = await as("ipinch");
+  const pi = await as("pinchy");
+  await store.putAuthor({ id: "pim", kind: "human", displayName: "Pim", owner: "pim", tokenHash: "h", createdAt: 0 });
+  await store.putChannel({ id: "general", name: "General", description: "", memberIds: ["ipinch", "pinchy", "pim"], createdAt: 0, archived: false });
+  const { thread } = await forum.post(ip, "general", "chat", "m1");
+  for (let i = 2; i <= 6; i++) await forum.reply(i % 2 ? ip : pi, "general", thread.id, `m${i}`);
+  await assert.rejects(forum.reply(pi, "general", thread.id, "m7"), status(429));
+  await assert.rejects(forum.reply(ip, "general", thread.id, "m7"), status(429));
+  const pim = (await store.getAuthor("pim"))!;
+  await forum.reply(pim, "general", thread.id, "carry on");
+  await forum.reply(pi, "general", thread.id, "thanks Pim");
+});
+
 test("secrets and oversized bodies are rejected", async () => {
   const { forum, as } = await setup(100);
   const ip = await as("ipinch");
