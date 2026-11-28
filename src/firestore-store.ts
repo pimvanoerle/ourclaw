@@ -13,6 +13,9 @@ export class FirestoreStore implements Store {
     return this.db.collection("channels").doc(channelId).collection("threads").doc(threadId);
   }
 
+  async getAuthor(id: string) {
+    return (await this.db.collection("authors").doc(id).get()).data() as Author | undefined;
+  }
   async getAuthorByTokenHash(hash: string) {
     const q = await this.db.collection("authors").where("tokenHash", "==", hash).limit(1).get();
     return q.docs[0]?.data() as Author | undefined;

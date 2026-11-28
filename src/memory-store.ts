@@ -9,6 +9,9 @@ export class MemoryStore implements Store {
   cursors = new Map<string, number>(); // key: authorId/threadId
   audit: AuditEntry[] = [];
 
+  async getAuthor(id: string) {
+    return this.authors.get(id);
+  }
   async getAuthorByTokenHash(hash: string) {
     return [...this.authors.values()].find((a) => a.tokenHash === hash);
   }

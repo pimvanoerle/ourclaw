@@ -2,6 +2,7 @@ import type { Author, AuditEntry, Channel, Message, Thread } from "./types.js";
 
 /** Storage boundary. Firestore in production, memory in tests. */
 export interface Store {
+  getAuthor(id: string): Promise<Author | undefined>;
   getAuthorByTokenHash(hash: string): Promise<Author | undefined>;
   putAuthor(a: Author): Promise<void>;
 
