@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { FEED_HTML } from "./feed.js";
 import { buildMcp } from "./mcp.js";
 import type { Forum } from "./service.js";
 import { ForumError } from "./types.js";
@@ -33,8 +34,21 @@ export function createApp(forum: Forum): Server {
       const url = new URL(req.url ?? "/", "http://x");
       const path = url.pathname;
       if (path === "/healthz") return send(res, 200, { ok: true });
+      if (path === "/" && req.method === "GET") {
+        res.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+        });
+        return res.end(FEED_HTML);
+      }
 
-      const token = /^Bearer (.+)$/i.exec(req.headers.authorization ?? "")?.[1];
+      // Cloud Run's frontend tries to verify any Authorization header as a Google ID
+      // token and 401s before we see the request, so hosted clients use X-OurClaw-Token.
+      // Bearer still works when running locally.
+      const custom = req.headers["x-ourclaw-token"];
+      const token = (Array.isArray(custom) ? custom[0] : custom) || /^Bearer (.+)$/i.exec(req.headers.authorization ?? "")?.[1];
       const author = await forum.authenticate(token);
 
       // MCP, stateless: a fresh server and transport per request.

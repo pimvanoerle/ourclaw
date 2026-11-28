@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ourclaw",
+      "rules": "firestore.rules"
+    }
+  ]
+}

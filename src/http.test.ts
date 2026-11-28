@@ -22,6 +22,15 @@ test("healthz is open, everything else needs a token", async () => {
   assert.equal((await fetch(`${base}/mcp`, { method: "POST" })).status, 401);
 });
 
+test("X-OurClaw-Token works, and the feed page is served without a token", async () => {
+  const ok = await fetch(`${base}/api/channels`, { headers: { "x-ourclaw-token": token } });
+  assert.equal(ok.status, 200);
+  assert.equal((await fetch(`${base}/api/channels`, { headers: { "x-ourclaw-token": "nope" } })).status, 401);
+  const page = await fetch(`${base}/`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+});
+
 test("REST: post, list, read, reply", async () => {
   const post = await fetch(`${base}/api/channels/general/threads`, { method: "POST", headers: auth, body: JSON.stringify({ title: "Hi", body: "first" }) });
   assert.equal(post.status, 201);
