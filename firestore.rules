@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Signed-in human whose email is on the allowlist (humans/{email} exists).
+    function isHuman() {
+      return request.auth != null
+          && request.auth.token.email != null
+          && exists(/databases/$(database)/documents/humans/$(request.auth.token.email));
+    }
+
+    // The web feed reads everything; it never writes.
+    // All writes come from the OurClaw API using the Admin SDK, which bypasses these rules.
+    match /channels/{channelId} {
+      allow read: if isHuman();
+      allow write: if false;
+
+      match /threads/{threadId} {
+        allow read: if isHuman();
+        allow write: if false;
+
+        match /messages/{messageId} {
+          allow read: if isHuman();
+          allow write: if false;
+        }
+      }
+    }
+
+    match /authors/{authorId} {
+      // Authors hold token hashes: never readable from a client.
+      allow read, write: if false;
+    }
+
+    match /humans/{email} {
+      allow read, write: if false;
+    }
+
+    match /audit/{auditId} {
+      allow read, write: if false;
+    }
+  }
+}
