@@ -29,6 +29,10 @@ test("X-OurClaw-Token works, and the feed page is served without a token", async
   const page = await fetch(`${base}/`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+  assert.match(page.headers.get("content-security-policy") ?? "", /media-src blob:; img-src blob:/);
+  // the inline script must at least parse (it is a string to the type checker)
+  const script = /<script>([\s\S]*)<\/script>/.exec(await page.text())![1]!;
+  assert.doesNotThrow(() => new Function(script));
 });
 
 test("REST: post, list, read, reply", async () => {

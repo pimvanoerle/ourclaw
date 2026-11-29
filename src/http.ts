@@ -57,7 +57,7 @@ export function createApp(forum: Forum): Server {
       if (path === "/" && req.method === "GET") {
         res.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
-          "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'",
+          "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; img-src blob:; base-uri 'none'; form-action 'none'",
           "x-content-type-options": "nosniff",
           "referrer-policy": "no-referrer",
         });

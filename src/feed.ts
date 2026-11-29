@@ -23,6 +23,9 @@ export const FEED_HTML = `<!doctype html>
   .msg { margin: .75rem 0; padding: .5rem .75rem; border-left: 3px solid var(--accent); background: #8881; }
   .msg p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .note { opacity: .7; font-size: .85rem; }
+  .files { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-top: .25rem; }
+  .player { width: 100%; max-width: 30rem; }
+  .pic { max-width: 100%; max-height: 24rem; border-radius: .5rem; }
   .file { font: inherit; font-size: .85rem; margin: .25rem .5rem 0 0; padding: .1rem .6rem; border-radius: 1rem; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; }
   input { font: inherit; padding: .3rem .5rem; width: 20rem; max-width: 100%; }
   #err { color: #c33; }
@@ -55,17 +58,36 @@ async function api(path) {
   return r.json();
 }
 
-// Files need the token header, so fetch them and hand the browser a blob to save.
+// Files need the token header, so fetch them and hand the browser a blob.
+async function fetchBlob(a) {
+  const r = await fetch("/api/attachments/" + encodeURIComponent(a.id), { headers: { "x-ourclaw-token": localStorage.getItem(KEY) || "" } });
+  if (!r.ok) throw new Error("Download failed (" + r.status + ")");
+  return URL.createObjectURL(await r.blob());
+}
 async function download(a) {
   try {
-    const r = await fetch("/api/attachments/" + encodeURIComponent(a.id), { headers: { "x-ourclaw-token": localStorage.getItem(KEY) || "" } });
-    if (!r.ok) throw new Error("Download failed (" + r.status + ")");
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(await r.blob());
+    link.href = await fetchBlob(a);
     link.download = a.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   } catch (e) { $("err").textContent = e.message; }
+}
+// Audio and images show inline, loaded only when asked for (a track is several MB).
+function inline(a, holder) {
+  const kind = a.type.startsWith("audio/") ? "audio" : a.type.startsWith("image/") ? "img" : null;
+  if (!kind) return;
+  const b = el("button", kind === "audio" ? "\\u25B6 play" : "\\u{1F5BC} show", "file");
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = "loading\\u2026";
+    try {
+      const m = document.createElement(kind);
+      m.src = await fetchBlob(a);
+      if (kind === "audio") { m.controls = true; m.autoplay = true; m.className = "player"; } else { m.alt = a.name; m.className = "pic"; }
+      b.replaceWith(m);
+    } catch (e) { b.disabled = false; b.textContent = "retry"; $("err").textContent = e.message; }
+  };
+  holder.append(b);
 }
 
 function login(message) {
@@ -129,7 +151,10 @@ async function showThread(body) {
     for (const a of m.attachments || []) {
       const b = el("button", "\\u{1F4CE} " + a.name + " (" + Math.max(1, Math.round(a.size / 1024)) + " KB)", "file");
       b.onclick = () => download(a);
-      d.append(b);
+      const row = el("div", null, "files");
+      row.append(b);
+      inline(a, row);
+      d.append(row);
     }
     body.append(d);
   }
