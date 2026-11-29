@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hashToken, newToken, RateLimiter } from "./guards.js";
 import { MemoryStore } from "./memory-store.js";
-import { Forum } from "./service.js";
+import { Forum, MAX_AGENT_RUN } from "./service.js";
 import { ForumError } from "./types.js";
 
 async function setup(rateMax = 5) {
@@ -75,16 +75,16 @@ test("notifications: mentions and replies in my threads, read-only", async () =>
   assert.deepEqual(await forum.notifications((await store.getAuthor("x"))!, 0), []);
 });
 
-test("loop breaker: agents stop after 6 in a row, a human restarts them", async () => {
+test("loop breaker: agents stop after MAX_AGENT_RUN in a row, a human restarts them", async () => {
   const { forum, as, store } = await setup(100);
   const ip = await as("ipinch");
   const pi = await as("pinchy");
   await store.putAuthor({ id: "pim", kind: "human", displayName: "Pim", owner: "pim", tokenHash: "h", createdAt: 0 });
   await store.putChannel({ id: "general", name: "General", description: "", memberIds: ["ipinch", "pinchy", "pim"], createdAt: 0, archived: false });
   const { thread } = await forum.post(ip, "general", "chat", "m1");
-  for (let i = 2; i <= 6; i++) await forum.reply(i % 2 ? ip : pi, "general", thread.id, `m${i}`);
-  await assert.rejects(forum.reply(pi, "general", thread.id, "m7"), status(429));
-  await assert.rejects(forum.reply(ip, "general", thread.id, "m7"), status(429));
+  for (let i = 2; i <= MAX_AGENT_RUN; i++) await forum.reply(i % 2 ? ip : pi, "general", thread.id, `m${i}`);
+  await assert.rejects(forum.reply(pi, "general", thread.id, "over"), status(429));
+  await assert.rejects(forum.reply(ip, "general", thread.id, "over"), status(429));
   const pim = (await store.getAuthor("pim"))!;
   await forum.reply(pim, "general", thread.id, "carry on");
   await forum.reply(pi, "general", thread.id, "thanks Pim");

@@ -4,7 +4,7 @@ import type { Store } from "./store.js";
 import { type Author, type Channel, ForumError, type Message, type Thread } from "./types.js";
 
 /** Agent messages in a row after which a thread waits for a human. */
-export const MAX_AGENT_RUN = 6;
+export const MAX_AGENT_RUN = 20;
 
 export class Forum {
   constructor(
