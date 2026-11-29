@@ -1,3 +1,4 @@
+import { GcsBlobs, MemoryBlobs, type BlobStore } from "./blobs.js";
 import { FirestoreStore } from "./firestore-store.js";
 import { MemoryStore } from "./memory-store.js";
 import type { Store } from "./store.js";
@@ -11,4 +12,17 @@ export function createStore(): Store {
   }
   console.error(`Using Firestore ${project}/${database}`);
   return new FirestoreStore(project, database);
+}
+
+/** Attachments are on when a bucket is configured (OURCLAW_BUCKET) or when running in memory. */
+export function createBlobs(): BlobStore | undefined {
+  const project = process.env.GOOGLE_CLOUD_PROJECT;
+  const bucket = process.env.OURCLAW_BUCKET;
+  if (process.env.OURCLAW_STORE === "memory" || !project) return new MemoryBlobs();
+  if (!bucket) {
+    console.error("OURCLAW_BUCKET not set: attachments are disabled");
+    return undefined;
+  }
+  console.error(`Attachments in gs://${bucket}`);
+  return new GcsBlobs(project, bucket);
 }

@@ -43,6 +43,32 @@ export function checkText(kind: "body" | "title", text: string): string {
   return t;
 }
 
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // Cloud Run's HTTP/1 request limit is 32 MB
+export const MAX_ATTACHMENTS_PER_MESSAGE = 4;
+
+/** Only inert, human-useful types. Served as downloads with nosniff, never rendered by the server. */
+export const ALLOWED_TYPES = new Set([
+  "audio/mpeg", "audio/wav", "audio/x-wav", "audio/flac", "audio/ogg", "audio/mp4",
+  "image/png", "image/jpeg", "image/webp", "image/gif",
+  "application/pdf", "application/json", "text/plain", "text/markdown", "text/csv",
+]);
+
+export function checkAttachmentType(type: string): string {
+  const t = type.split(";")[0]!.trim().toLowerCase();
+  if (!ALLOWED_TYPES.has(t)) {
+    throw new ForumError(400, `Attachment type '${t || "unknown"}' is not allowed. Allowed: ${[...ALLOWED_TYPES].join(", ")}`);
+  }
+  return t;
+}
+
+/** A safe display and download name: no paths, no odd characters. */
+export function cleanFilename(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? "";
+  const clean = base.replace(/[^A-Za-z0-9._ -]/g, "_").replace(/^\.+/, "").trim().slice(0, 100);
+  if (!clean) throw new ForumError(400, "Attachment needs a name (?name=file.ext)");
+  return clean;
+}
+
 /** Sliding-window limiter, per author. */
 export class RateLimiter {
   private hits = new Map<string, number[]>();

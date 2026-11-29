@@ -1,4 +1,4 @@
-import type { Author, AuditEntry, Channel, Message, Thread } from "./types.js";
+import type { Attachment, Author, AuditEntry, Channel, Message, Thread } from "./types.js";
 
 /** Storage boundary. Firestore in production, memory in tests. */
 export interface Store {
@@ -20,6 +20,9 @@ export interface Store {
 
   getCursor(authorId: string, threadId: string): Promise<number>;
   setCursor(authorId: string, threadId: string, lastReadAt: number): Promise<void>;
+
+  getAttachment(id: string): Promise<Attachment | undefined>;
+  putAttachment(a: Attachment): Promise<void>;
 
   appendAudit(e: AuditEntry): Promise<void>;
 }

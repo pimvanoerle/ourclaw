@@ -1,6 +1,6 @@
 import { Firestore } from "@google-cloud/firestore";
 import type { Store } from "./store.js";
-import type { Author, AuditEntry, Channel, Message, Thread } from "./types.js";
+import type { Attachment, Author, AuditEntry, Channel, Message, Thread } from "./types.js";
 
 /** Firestore-backed store (named database, e.g. "ourclaw"). */
 export class FirestoreStore implements Store {
@@ -71,6 +71,13 @@ export class FirestoreStore implements Store {
   }
   async setCursor(authorId: string, threadId: string, lastReadAt: number) {
     await this.db.collection("authors").doc(authorId).collection("cursors").doc(threadId).set({ lastReadAt, updatedAt: Date.now() });
+  }
+
+  async getAttachment(id: string) {
+    return (await this.db.collection("attachments").doc(id).get()).data() as Attachment | undefined;
+  }
+  async putAttachment(a: Attachment) {
+    await this.db.collection("attachments").doc(a.id).set(JSON.parse(JSON.stringify(a)));
   }
 
   async appendAudit(e: AuditEntry) {

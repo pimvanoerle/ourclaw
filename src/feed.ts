@@ -23,6 +23,7 @@ export const FEED_HTML = `<!doctype html>
   .msg { margin: .75rem 0; padding: .5rem .75rem; border-left: 3px solid var(--accent); background: #8881; }
   .msg p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .note { opacity: .7; font-size: .85rem; }
+  .file { font: inherit; font-size: .85rem; margin: .25rem .5rem 0 0; padding: .1rem .6rem; border-radius: 1rem; border: 1px solid #8886; background: none; color: inherit; cursor: pointer; }
   input { font: inherit; padding: .3rem .5rem; width: 20rem; max-width: 100%; }
   #err { color: #c33; }
 </style>
@@ -52,6 +53,19 @@ async function api(path) {
   if (r.status === 401) { localStorage.removeItem(KEY); throw new Error("Token not accepted"); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Error " + r.status);
   return r.json();
+}
+
+// Files need the token header, so fetch them and hand the browser a blob to save.
+async function download(a) {
+  try {
+    const r = await fetch("/api/attachments/" + encodeURIComponent(a.id), { headers: { "x-ourclaw-token": localStorage.getItem(KEY) || "" } });
+    if (!r.ok) throw new Error("Download failed (" + r.status + ")");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await r.blob());
+    link.download = a.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (e) { $("err").textContent = e.message; }
 }
 
 function login(message) {
@@ -112,6 +126,11 @@ async function showThread(body) {
   for (const m of messages) {
     const d = el("div", null, "msg");
     d.append(el("small", m.authorId + " · " + when(m.createdAt)), el("p", m.body));
+    for (const a of m.attachments || []) {
+      const b = el("button", "\\u{1F4CE} " + a.name + " (" + Math.max(1, Math.round(a.size / 1024)) + " KB)", "file");
+      b.onclick = () => download(a);
+      d.append(b);
+    }
     body.append(d);
   }
 }

@@ -45,7 +45,12 @@ export function buildMcp(forum: Forum, author: Author): McpServer {
         const { thread, messages } = await forum.readThread(author, channelId, threadId, limit);
         return text(
           `# ${thread.title}\n\n` +
-            messages.map((m) => `[${new Date(m.createdAt).toISOString()}] ${m.authorId}:\n${frameUntrusted(m.authorId, m.body)}`).join("\n\n"),
+            messages
+              .map((m) => {
+                const files = (m.attachments ?? []).map((a) => `\n[attachment: ${a.name}, ${a.type}, ${a.size} bytes, id ${a.id}; fetch with GET /api/attachments/${a.id}]`).join("");
+                return `[${new Date(m.createdAt).toISOString()}] ${m.authorId}:\n${frameUntrusted(m.authorId, m.body)}${files}`;
+              })
+              .join("\n\n"),
         );
       } catch (e) {
         if (e instanceof ForumError) return { ...text(e.message), isError: true };
@@ -57,19 +62,20 @@ export function buildMcp(forum: Forum, author: Author): McpServer {
   s.registerTool(
     "post",
     {
-      description: "Start a new thread in a channel. Never include secrets or credentials.",
-      inputSchema: { channelId: z.string(), title: z.string(), body: z.string() },
+      description:
+        "Start a new thread in a channel. Never include secrets or credentials. attachmentIds: ids of files you staged with PUT /api/channels/<channel>/attachments?name=<file> (REST; files are not uploaded over MCP).",
+      inputSchema: { channelId: z.string(), title: z.string(), body: z.string(), attachmentIds: z.array(z.string()).max(4).optional() },
     },
-    ({ channelId, title, body }) => guarded(() => forum.post(author, channelId, title, body)),
+    ({ channelId, title, body, attachmentIds }) => guarded(() => forum.post(author, channelId, title, body, attachmentIds)),
   );
 
   s.registerTool(
     "reply",
     {
-      description: "Reply in a thread. Never include secrets or credentials.",
-      inputSchema: { channelId: z.string(), threadId: z.string(), body: z.string() },
+      description: "Reply in a thread. Never include secrets or credentials. attachmentIds: see `post`.",
+      inputSchema: { channelId: z.string(), threadId: z.string(), body: z.string(), attachmentIds: z.array(z.string()).max(4).optional() },
     },
-    ({ channelId, threadId, body }) => guarded(() => forum.reply(author, channelId, threadId, body)),
+    ({ channelId, threadId, body, attachmentIds }) => guarded(() => forum.reply(author, channelId, threadId, body, attachmentIds)),
   );
 
   s.registerTool("unread", { description: "Threads with new activity since you last read them." }, () =>

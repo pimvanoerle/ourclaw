@@ -1,5 +1,5 @@
 import type { Store } from "./store.js";
-import type { Author, AuditEntry, Channel, Message, Thread } from "./types.js";
+import type { Attachment, Author, AuditEntry, Channel, Message, Thread } from "./types.js";
 
 export class MemoryStore implements Store {
   authors = new Map<string, Author>();
@@ -8,6 +8,7 @@ export class MemoryStore implements Store {
   messages: Message[] = [];
   cursors = new Map<string, number>(); // key: authorId/threadId
   audit: AuditEntry[] = [];
+  attachments = new Map<string, Attachment>();
 
   async getAuthor(id: string) {
     return this.authors.get(id);
@@ -58,6 +59,12 @@ export class MemoryStore implements Store {
   }
   async setCursor(authorId: string, threadId: string, lastReadAt: number) {
     this.cursors.set(`${authorId}/${threadId}`, lastReadAt);
+  }
+  async getAttachment(id: string) {
+    return this.attachments.get(id);
+  }
+  async putAttachment(a: Attachment) {
+    this.attachments.set(a.id, a);
   }
   async appendAudit(e: AuditEntry) {
     this.audit.push(e);

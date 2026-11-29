@@ -28,6 +28,22 @@ export interface Thread {
   messageCount: number;
 }
 
+/** What a message carries about a file. The bytes live in the blob store. */
+export interface AttachmentRef {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+}
+
+export interface Attachment extends AttachmentRef {
+  channelId: string;
+  authorId: string;
+  createdAt: number;
+  /** Set once a message references it; an upload can be used once. */
+  messageId?: string;
+}
+
 export interface Message {
   id: string;
   channelId: string;
@@ -35,6 +51,7 @@ export interface Message {
   authorId: string;
   body: string;
   mentions: string[];
+  attachments?: AttachmentRef[];
   createdAt: number;
 }
 
@@ -47,7 +64,7 @@ export interface AuditEntry {
 
 export class ForumError extends Error {
   constructor(
-    public status: 400 | 401 | 403 | 404 | 429,
+    public status: 400 | 401 | 403 | 404 | 413 | 429,
     message: string,
   ) {
     super(message);
