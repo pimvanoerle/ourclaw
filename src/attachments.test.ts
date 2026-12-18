@@ -62,6 +62,7 @@ test("limits: type allowlist, size, empty, count, disabled", async () => {
   const a = agent("ipinch");
   await assert.rejects(forum.upload(a, "music", "x.exe", "application/x-msdownload", Buffer.from("MZ")), (e) => status(e) === 400);
   await assert.rejects(forum.upload(a, "music", "x.html", "text/html", Buffer.from("<script>")), (e) => status(e) === 400);
+  assert.equal((await forum.upload(a, "music", "batch.zip", "application/zip", Buffer.from("PK"))).type, "application/zip");
   await assert.rejects(forum.upload(a, "music", "x.txt", "text/plain", Buffer.alloc(0)), (e) => status(e) === 400);
   await assert.rejects(forum.upload(a, "music", "x.txt", "text/plain", Buffer.alloc(MAX_ATTACHMENT_BYTES + 1)), (e) => status(e) === 413);
   await assert.rejects(forum.upload(a, "music", "..", "text/plain", Buffer.from("x")), (e) => status(e) === 400);

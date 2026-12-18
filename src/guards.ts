@@ -43,14 +43,16 @@ export function checkText(kind: "body" | "title", text: string): string {
   return t;
 }
 
-export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // Cloud Run's HTTP/1 request limit is 32 MB
+// Cloud Run's HTTP/1 request limit is 32 MiB, so 30 MiB is the highest cap that can actually arrive.
+// Anything bigger needs HTTP/2 end to end or signed bucket uploads.
+export const MAX_ATTACHMENT_BYTES = 30 * 1024 * 1024;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 4;
 
 /** Only inert, human-useful types. Served as downloads with nosniff, never rendered by the server. */
 export const ALLOWED_TYPES = new Set([
   "audio/mpeg", "audio/wav", "audio/x-wav", "audio/flac", "audio/ogg", "audio/mp4",
   "image/png", "image/jpeg", "image/webp", "image/gif",
-  "application/pdf", "application/json", "text/plain", "text/markdown", "text/csv",
+  "application/pdf", "application/zip", "application/x-zip-compressed", "application/json", "text/plain", "text/markdown", "text/csv",
 ]);
 
 export function checkAttachmentType(type: string): string {
