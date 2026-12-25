@@ -52,6 +52,7 @@ export const MAX_ATTACHMENTS_PER_MESSAGE = 4;
 export const ALLOWED_TYPES = new Set([
   "audio/mpeg", "audio/wav", "audio/x-wav", "audio/flac", "audio/ogg", "audio/mp4",
   "image/png", "image/jpeg", "image/webp", "image/gif",
+  "video/mp4", "video/webm", "video/quicktime",
   "application/pdf", "application/zip", "application/x-zip-compressed", "application/json", "text/plain", "text/markdown", "text/csv",
 ]);
 

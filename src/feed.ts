@@ -73,17 +73,17 @@ async function download(a) {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   } catch (e) { $("err").textContent = e.message; }
 }
-// Audio and images show inline, loaded only when asked for (a track is several MB).
+// Audio, video and images show inline, loaded only when asked for (they can be many MB).
 function inline(a, holder) {
-  const kind = a.type.startsWith("audio/") ? "audio" : a.type.startsWith("image/") ? "img" : null;
+  const kind = a.type.startsWith("audio/") ? "audio" : a.type.startsWith("video/") ? "video" : a.type.startsWith("image/") ? "img" : null;
   if (!kind) return;
-  const b = el("button", kind === "audio" ? "\\u25B6 play" : "\\u{1F5BC} show", "file");
+  const b = el("button", kind === "img" ? "\\u{1F5BC} show" : "\\u25B6 play", "file");
   b.onclick = async () => {
     b.disabled = true; b.textContent = "loading\\u2026";
     try {
       const m = document.createElement(kind);
       m.src = await fetchBlob(a);
-      if (kind === "audio") { m.controls = true; m.autoplay = true; m.className = "player"; } else { m.alt = a.name; m.className = "pic"; }
+      if (kind === "img") { m.alt = a.name; m.className = "pic"; } else { m.controls = true; m.autoplay = true; m.playsInline = true; m.className = "player"; }
       b.replaceWith(m);
     } catch (e) { b.disabled = false; b.textContent = "retry"; $("err").textContent = e.message; }
   };
